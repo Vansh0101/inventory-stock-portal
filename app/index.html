@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory & Stock Management Portal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Inventory & Stock Management Portal</h1>
+
+    <div class="dashboard">
+
+        <div class="card">
+            <h2 id="totalItems">0</h2>
+            <p>Total Items</p>
+        </div>
+
+        <div class="card">
+            <h2 id="totalQuantity">0</h2>
+            <p>Total Quantity</p>
+        </div>
+
+        <div class="card">
+            <h2 id="lowStockCount">0</h2>
+            <p>Low Stock Count</p>
+        </div>
+
+    </div>
+
+    <div id="alertContainer"></div>
+
+    <div class="form-section">
+
+        <h2>Register Item</h2>
+
+        <div class="form-grid">
+            <input type="text" id="itemName" placeholder="Item Name">
+
+            <select id="category">
+                <option value="">Select Category</option>
+                <option>Computer Accessories</option>
+                <option>Networking Equipment</option>
+                <option>Training Materials</option>
+                <option>Consumables</option>
+            </select>
+
+            <input type="number" id="quantity" placeholder="Quantity">
+
+            <input type="number" id="threshold" placeholder="Reorder Threshold">
+        </div>
+
+        <button onclick="registerItem()">Register Item</button>
+
+    </div>
+
+    <div class="form-section">
+
+        <h2>Stock Operations</h2>
+
+        <div class="form-grid">
+            <input type="text" id="stockItemId" placeholder="Enter Item ID">
+            <input type="number" id="stockQty" placeholder="Quantity">
+        </div>
+
+        <div class="stock-buttons">
+            <button onclick="stockIn()">Stock In</button>
+            <button onclick="stockOut()">Stock Out</button>
+        </div>
+
+    </div>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+            <tr>
+                <th>Item ID</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Quantity</th>
+                <th>Threshold</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+
+            <tbody id="inventoryTable"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
