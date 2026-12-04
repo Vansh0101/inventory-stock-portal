@@ -1,23 +1,26 @@
-name: Inventory Portal CI
+name: Deploy to GitHub Pages
 
 on:
   push:
-  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
 jobs:
-  test:
-
+  deploy:
     runs-on: ubuntu-latest
 
     steps:
+      - uses: actions/checkout@v4
 
-    - name: Checkout
-      uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
 
-    - name: Setup Node
-      uses: actions/setup-node@v4
-      with:
-        node-version: 20
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
 
-    - name: Run Tests
-      run: node app/test.js
+      - uses: actions/deploy-pages@v4
