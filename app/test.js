@@ -1,106 +1,128 @@
-// Test 1 - Unique Item IDs
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
 
-let ids = new Set();
-
-for (let i = 0; i < 100; i++) {
-    let id = "ITM" + Math.floor(Math.random() * 1000000);
-
-    if (ids.has(id)) {
-        throw new Error("Duplicate ID Found");
-    }
-
-    ids.add(id);
+// Loads the REAL script.js with a fake browser (document, localStorage, alert)
+function loadApp(saved) {
+  const els = {}, storage = {}, alerts = [];
+  if (saved) storage.inventory = saved;
+  const ctx = {
+    document: {
+      getElementById: id => (els[id] = els[id] || { value: '', textContent: '', innerHTML: '' })
+    },
+    localStorage: {
+      getItem: k => (k in storage ? storage[k] : null),
+      setItem: (k, v) => { storage[k] = v; }
+    },
+    alert: m => alerts.push(m)
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'script.js'), 'utf8'), ctx);
+  return { ctx, els, storage, alerts, inv: () => vm.runInContext('inventory', ctx) };
 }
 
-console.log("✅ Unique ID Test Passed");
+function setVal(app, vals) {
+  for (const k in vals) app.ctx.document.getElementById(k).value = String(vals[k]);
+}
+function addItem(app, name, qty = 10, thr = 2, cat = 'Consumables') {
+  setVal(app, { itemName: name, category: cat, quantity: qty, threshold: thr });
+  app.ctx.registerItem();
+}
+function move(app, fn, id, qty) {
+  setVal(app, { stockItemId: id, stockQty: qty });
+  app.ctx[fn]();
+}
 
+let failed = 0;
+function test(name, fn) {
+  try { fn(); console.log('✅ ' + name); }
+  catch (e) { failed++; console.log('❌ ' + name + ' -> ' + e.message); }
+}
 
-// Test 2 - Registration
-
-let inventory = [];
-
-inventory.push({
-    id: "ITM100",
-    name: "Mouse",
-    category: "Computer Accessories",
-    quantity: 50,
-    threshold: 10
+test('Registration stores item with all fields', () => {
+  const app = loadApp();
+  addItem(app, 'Mouse', 50, 10, 'Computer Accessories');
+  const it = app.inv()[0];
+  assert.strictEqual(app.inv().length, 1);
+  assert.strictEqual(it.name, 'Mouse');
+  assert.strictEqual(it.quantity, 50);
+  assert.strictEqual(it.threshold, 10);
+  assert.ok(it.id.startsWith('ITM'));
 });
 
-if (inventory.length !== 1) {
-    throw new Error("Registration Failed");
-}
+test('Item IDs are unique across 200 items', () => {
+  const app = loadApp();
+  for (let i = 0; i < 200; i++) addItem(app, 'Item' + i);
+  const ids = new Set(app.inv().map(i => i.id));
+  assert.strictEqual(ids.size, 200);
+});
 
-console.log("✅ Registration Test Passed");
+test('Duplicate item is rejected', () => {
+  const app = loadApp();
+  addItem(app, 'Mouse');
+  addItem(app, 'mouse');
+  assert.strictEqual(app.inv().length, 1);
+});
 
+test('Invalid numeric input is rejected', () => {
+  const app = loadApp();
+  addItem(app, 'Cable', -5, 2);
+  addItem(app, 'Router', 'abc', 2);
+  assert.strictEqual(app.inv().length, 0);
+});
 
-// Test 3 - Stock In
+test('Stock-in increases quantity', () => {
+  const app = loadApp();
+  addItem(app, 'Mouse', 50);
+  move(app, 'stockIn', app.inv()[0].id, 10);
+  assert.strictEqual(app.inv()[0].quantity, 60);
+});
 
-inventory[0].quantity += 10;
+test('Stock-in rejects zero/invalid quantity', () => {
+  const app = loadApp();
+  addItem(app, 'Mouse', 50);
+  move(app, 'stockIn', app.inv()[0].id, 0);
+  move(app, 'stockIn', app.inv()[0].id, 'abc');
+  assert.strictEqual(app.inv()[0].quantity, 50);
+});
 
-if (inventory[0].quantity !== 60) {
-    throw new Error("Stock In Failed");
-}
+test('Stock-out decreases quantity', () => {
+  const app = loadApp();
+  addItem(app, 'Mouse', 50);
+  move(app, 'stockOut', app.inv()[0].id, 20);
+  assert.strictEqual(app.inv()[0].quantity, 30);
+});
 
-console.log("✅ Stock In Test Passed");
+test('Stock-out above available quantity is blocked', () => {
+  const app = loadApp();
+  addItem(app, 'Mouse', 50);
+  move(app, 'stockOut', app.inv()[0].id, 100);
+  assert.strictEqual(app.inv()[0].quantity, 50);
+  assert.ok(app.alerts.some(a => a.includes('Insufficient')));
+});
 
+test('Low-stock alert shows when quantity <= threshold', () => {
+  const app = loadApp();
+  addItem(app, 'Switch', 5, 5);
+  assert.ok(app.els.alertContainer.innerHTML.includes('Low Stock Alert'));
+  assert.strictEqual(app.els.lowStockCount.textContent, 1);
+});
 
-// Test 4 - Stock Out
+test('No low-stock alert when quantity > threshold', () => {
+  const app = loadApp();
+  addItem(app, 'Switch', 20, 5);
+  assert.strictEqual(app.els.alertContainer.innerHTML, '');
+});
 
-inventory[0].quantity -= 20;
+test('Data persists after refresh (localStorage)', () => {
+  const app = loadApp();
+  addItem(app, 'Mouse', 50);
+  const reloaded = loadApp(app.storage.inventory);
+  assert.strictEqual(reloaded.inv().length, 1);
+  assert.strictEqual(reloaded.inv()[0].name, 'Mouse');
+  assert.strictEqual(reloaded.els.totalItems.textContent, 1);
+});
 
-if (inventory[0].quantity !== 40) {
-    throw new Error("Stock Out Failed");
-}
-
-console.log("✅ Stock Out Test Passed");
-
-
-// Test 5 - Invalid Stock Out
-
-try {
-
-    const qty = 100;
-
-    if (qty > inventory[0].quantity) {
-        throw new Error("Insufficient stock available.");
-    }
-
-} catch (err) {
-
-    console.log("✅ Invalid Stock Out Blocked");
-
-}
-
-
-// Test 6 - Low Stock Alert
-
-inventory[0].quantity = 5;
-
-inventory[0].threshold = 10;
-
-if (!(inventory[0].quantity <= inventory[0].threshold)) {
-
-    throw new Error("Low Stock Alert Failed");
-
-}
-
-console.log("✅ Low Stock Alert Test Passed");
-
-
-// Test 7 - Data Persistence Simulation
-
-const data = JSON.stringify(inventory);
-
-const restored = JSON.parse(data);
-
-if (restored.length !== 1) {
-
-    throw new Error("Persistence Failed");
-
-}
-
-console.log("✅ Persistence Test Passed");
-
-
-console.log("\n ALL TESTS PASSED ");
+console.log(failed ? `\n${failed} TEST(S) FAILED` : '\nALL TESTS PASSED');
+process.exit(failed ? 1 : 0);

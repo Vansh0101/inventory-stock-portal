@@ -53,7 +53,8 @@ resource "aws_instance" "web" {
     mkdir -p $D
     curl -fsSL https://github.com/$REPO/archive/$REF.tar.gz | tar xz -C $D --strip-components=1
     ln -sfn $D/app /var/www/current
-    curl -fsS http://localhost/ | grep -qi inventory
+    curl -fsS http://localhost/ -o /tmp/health.html
+    grep -qi inventory /tmp/health.html
     echo "Deployed $REF OK"
     DEPLOY
     chmod +x /opt/deploy.sh

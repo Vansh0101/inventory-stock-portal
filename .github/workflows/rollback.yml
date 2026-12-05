@@ -1,0 +1,16 @@
+name: Rollback
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag/commit to deploy (e.g. v1.0)"
+        required: true
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/deploy-ssh.sh ${{ github.event.inputs.ref }}
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}

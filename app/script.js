@@ -21,8 +21,13 @@ function registerItem() {
     const quantity = parseInt(document.getElementById("quantity").value);
     const threshold = parseInt(document.getElementById("threshold").value);
 
-    if (!name || !category || isNaN(quantity) || isNaN(threshold)) {
-        alert("Please fill all fields.");
+    if (!name || !category || isNaN(quantity) || isNaN(threshold) || quantity < 0 || threshold < 0) {
+        alert("Please fill all fields with valid non-negative numbers.");
+        return;
+    }
+
+    if (inventory.some(i => i.name.toLowerCase() === name.toLowerCase() && i.category === category)) {
+        alert("Item already exists.");
         return;
     }
 

@@ -1,30 +1,26 @@
-name: Inventory Portal CI
-
+cat > .github/workflows/ci.yml <<'EOF'
+name: CI-CD
 on:
   push:
-    branches:
-      - main
-      - feature-low-stock-dashboard
-
+    branches: ["**"]
   pull_request:
-    branches:
-      - main
-
 jobs:
   test:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      - name: Verify Node Installation
-        run: node --version
-
-      - name: Run Inventory Tests
-        run: node app/test.js
+      - run: node app/test.js
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/deploy-ssh.sh ${{ github.sha }}
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+EOF
