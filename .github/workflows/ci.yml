@@ -1,26 +1,30 @@
-name: Deploy to GitHub Pages
+name: Inventory Portal CI
 
 on:
   push:
     branches:
       - main
+      - feature-low-stock-dashboard
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+  pull_request:
+    branches:
+      - main
 
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          path: .
+          node-version: 20
 
-      - uses: actions/deploy-pages@v4
+      - name: Verify Node Installation
+        run: node --version
+
+      - name: Run Inventory Tests
+        run: node app/test.js
