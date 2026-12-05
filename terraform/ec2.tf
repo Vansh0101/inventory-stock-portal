@@ -37,6 +37,7 @@ resource "aws_instance" "inventory_server" {
   ]
 
   key_name = aws_key_pair.inventory_key.key_name
+  user_data = file("${path.module}/user_data.sh")
 
   associate_public_ip_address = true
 
