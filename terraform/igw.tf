@@ -1,8 +1,4 @@
-resource "aws_internet_gateway" "inventory_igw" {
-
-  vpc_id = aws_vpc.inventory_vpc.id
-
-  tags = {
-    Name = "Inventory-IGW"
-  }
+resource "aws_internet_gateway" "igw" {
+  vpc_id = aws_vpc.main.id
+  tags   = { Name = "itg-igw" }
 }
