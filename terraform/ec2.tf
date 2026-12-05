@@ -15,6 +15,15 @@ data "aws_ami" "amazon_linux" {
   }
 }
 
+resource "aws_key_pair" "inventory_key" {
+
+  key_name = "inventory-key"
+
+  public_key = file(
+    pathexpand("~/.ssh/id_rsa.pub")
+  )
+}
+
 resource "aws_instance" "inventory_server" {
 
   ami = data.aws_ami.amazon_linux.id
@@ -27,9 +36,15 @@ resource "aws_instance" "inventory_server" {
     aws_security_group.inventory_sg.id
   ]
 
+  key_name = aws_key_pair.inventory_key.key_name
+
   associate_public_ip_address = true
 
   tags = {
     Name = "Inventory-Server"
   }
+
+  depends_on = [
+    aws_route_table_association.public_assoc
+  ]
 }
