@@ -14,11 +14,14 @@ jobs:
       - run: node app/test.js
   deploy:
     needs: test
+    # this job is triggered when code pushed by main branch 
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/deploy-ssh.sh ${{ github.sha }}
+        # here we create environment virable to secure our secret key
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+
